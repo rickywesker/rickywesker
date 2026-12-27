@@ -17,16 +17,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Beatrix, loose in the contribution grid — recolored to the Red Room palette
-      - name: generate snake.svg
+      - name: Generate contribution grid
         uses: Platane/snk@v3
-        id: snake-gen
         with:
           github_user_name: ${{ github.repository_owner }}
-          outputs: |
-            dist/snake-dark.svg?palette=github-dark&color_snake=%237B1E26&color_dots=%230B0A09,%233C5249,%238A5A2B,%23C8A24B,%23A8323B
+          outputs: dist/snake-dark.svg
 
-      - name: push snake.svg to the output branch
+      - name: Give Beatrix a bright outline and match the harbour colours
+        run: |
+          node <<'JS'
+          const fs = require('node:fs')
+          const file = 'dist/snake-dark.svg'
+          const svg = fs.readFileSync(file, 'utf8')
+          const still = '.s, .c, .u { animation: none !important }'
+          const theme = `
+            :root {
+              --ce: #eeeff8; --c0: var(--ce); --c1: #b0afe6; --c2: #7060c2;
+              --c3: #e35290; --c4: #fb793f; --cs: #0c081e;
+            }
+            @media (prefers-color-scheme: dark) {
+              :root {
+                --ce: #20213e; --c1: #514a9f; --c2: #9477ec;
+                --c3: #fa7aa2; --c4: #ffbf75;
+              }
+            }
+            .s { stroke: #a591ff; stroke-width: 2 }
+            .s.s0 { stroke: #ff936a; stroke-width: 2.5 }
+            @media (prefers-reduced-motion: reduce) { ${still} }
+          `
+          const grid = svg.replace('</style>', theme + '</style>')
+          fs.writeFileSync(file, grid)
+          fs.writeFileSync('dist/snake-still.svg', grid.replace('</style>', still + '</style>'))
+          JS
+
+      - name: Publish both versions to the output branch
         uses: crazy-max/ghaction-github-pages@v4
         with:
           target_branch: output
