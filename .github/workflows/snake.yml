@@ -21,14 +21,14 @@ jobs:
         uses: Platane/snk@v3
         with:
           github_user_name: ${{ github.repository_owner }}
-          outputs: dist/snake-dark.svg
+          outputs: generated/grid.svg
 
       - name: Give Beatrix a bright outline and match the harbour colours
         run: |
           node <<'JS'
           const fs = require('node:fs')
-          const file = 'dist/snake-dark.svg'
-          const svg = fs.readFileSync(file, 'utf8')
+          // The generator runs in a container and owns its files.
+          const svg = fs.readFileSync('generated/grid.svg', 'utf8')
           const still = '.s, .c, .u { animation: none !important }'
           const theme = `
             :root {
@@ -46,7 +46,8 @@ jobs:
             @media (prefers-reduced-motion: reduce) { ${still} }
           `
           const grid = svg.replace('</style>', theme + '</style>')
-          fs.writeFileSync(file, grid)
+          fs.mkdirSync('dist', { recursive: true })
+          fs.writeFileSync('dist/snake-dark.svg', grid)
           fs.writeFileSync('dist/snake-still.svg', grid.replace('</style>', still + '</style>'))
           JS
 
